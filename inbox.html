@@ -13,9 +13,12 @@ button{font:inherit;padding:10px 16px;border-radius:10px;border:1px solid var(--
 <script src="config.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 {
-const T={google:'Follow-up: Google profile (FP/KB/003)',jules:'Letter to Jules Mutabazi (FP/KB/002)',staff:'Staff notice (FP/HR/001)'};
+const T={kora4:'Reply to Jules Mutabazi (FP/KB/004)',google:'Follow-up: Google profile (FP/KB/003)',jules:'Letter to Jules Mutabazi (FP/KB/002)',staff:'Staff notice (FP/HR/001)'};
 const C=window.FP_CONFIG||{},st=document.getElementById('st'),list=document.getElementById('list');
 let sb=null;try{if(C.url&&C.key)sb=supabase.createClient(C.url,C.key)}catch(e){}
+async function unlock(p){const un=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));let h=location.hash.slice(1).replace(/-/g,'+').replace(/_/g,'/');while(h.length%4)h+='=';
+ const k=await crypto.subtle.importKey('raw',un(h),'AES-GCM',false,['decrypt']),u=un(p.split(',')[1]);
+ return URL.createObjectURL(new Blob([await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},k,u.slice(12))],{type:'image/png'}))}
 async function load(){
  if(!sb){st.textContent='Not connected yet';return}
  st.textContent='Loading…';
@@ -24,8 +27,8 @@ async function load(){
  const g={};r.data.forEach(x=>{(g[x.grp]=g[x.grp]||[]).push(x)});
  const keys=Object.keys(g);st.textContent=keys.length?'Tap one to open the signed letter, then Save as PDF.':'Nothing received yet.';
  list.replaceChildren(...keys.map(k=>{const rows=g[k],x=rows.find(r=>r.pad==='sig1')||rows[0],a=document.createElement('a');
-  a.className='row';a.href=x.doc+'.html?sub='+encodeURIComponent(k);
-  const im=document.createElement('img');im.src=x.png;im.alt='';
+  a.className='row';a.href=x.doc+'.html?sub='+encodeURIComponent(k)+location.hash;
+  const im=document.createElement('img');if(x.doc==='kora4')unlock(x.png).then(u=>{im.src=u}).catch(()=>{im.remove()});else im.src=x.png;im.alt='';
   const d=document.createElement('div'),b=document.createElement('b'),s=document.createElement('small');
   b.textContent=T[x.doc]||x.doc;s.textContent=new Date(x.created_at).toLocaleString()+(rows.some(r=>r.name)?' · '+rows.find(r=>r.name).name:'');
   d.append(b,s);a.append(im,d);return a}));
